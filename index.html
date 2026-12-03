@@ -1,0 +1,142 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HealthPulse</title><meta name="theme-color" content="#0f1418">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#0f1418;--card:#182028;--card2:#1f2933;--gold:#d4af37;--text:#eef1f4;--mut:#9aa7b4;--ok:#3ecf8e;--line:#2a3541}
+*{box-sizing:border-box;margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif}
+body{background:#05080a;color:var(--text);min-height:100vh;display:flex;justify-content:center;align-items:center}
+.app{width:100%;max-width:420px;height:100vh;max-height:860px;background:var(--bg);display:flex;flex-direction:column;position:relative;overflow:hidden}
+@media(min-width:500px){.app{border-radius:28px;border:1px solid var(--line);height:860px}}
+header{padding:16px 18px 10px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
+.logo{font-weight:800;font-size:20px}.logo b{color:var(--gold)}
+.pill{font-size:12px;padding:5px 10px;border-radius:20px;background:var(--card2);color:var(--mut);cursor:pointer;border:1px solid var(--line)}
+.pill.off{background:#3a2a10;color:var(--gold)}
+main{flex:1;overflow-y:auto;padding:16px 18px}
+.screen{display:none}.screen.on{display:block}
+h2{font-size:20px;margin-bottom:4px}p.sub{color:var(--mut);font-size:13px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:12px;align-items:center}
+.av{width:44px;height:44px;border-radius:50%;background:var(--card2);border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--gold);flex:none}
+.grow{flex:1}.name{font-weight:600;font-size:15px}.mut{color:var(--mut);font-size:12px}
+.ver{color:var(--ok);font-size:12px}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}.stat b{display:block;font-size:22px;color:var(--gold)}
+button,.btn{background:var(--gold);color:#111;border:0;border-radius:10px;padding:11px 16px;font-weight:700;font-size:14px;cursor:pointer;width:100%}
+button.sec{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+button.sm{width:auto;padding:7px 12px;font-size:12px}
+input,select,textarea{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px;font-size:14px;margin-bottom:10px}
+label{font-size:12px;color:var(--mut);display:block;margin-bottom:4px}
+nav{display:flex;border-top:1px solid var(--line);background:var(--card)}
+nav div{flex:1;text-align:center;padding:10px 0 12px;font-size:11px;color:var(--mut);cursor:pointer}nav div span{display:block;font-size:19px}nav div.on{color:var(--gold)}
+.tag{display:inline-block;font-size:11px;padding:3px 8px;border-radius:8px;background:var(--card2);color:var(--gold);margin:6px 4px 0 0}
+.st{font-size:11px;padding:3px 8px;border-radius:8px}.st.p{background:#3a2a10;color:var(--gold)}.st.d{background:#12372a;color:var(--ok)}
+.chat{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.msg{max-width:82%;padding:9px 12px;border-radius:14px;font-size:13px;background:var(--card2)}.msg.me{align-self:flex-end;background:var(--gold);color:#111}.ai{border:1px dashed var(--gold);background:#1b1a10;font-size:13px;line-height:1.5}
+.toast{position:absolute;left:18px;right:18px;bottom:80px;background:var(--ok);color:#06210f;padding:12px;border-radius:12px;font-weight:600;font-size:13px;display:none;text-align:center}
+.banner{background:#3a2a10;color:var(--gold);font-size:12px;padding:7px 18px;display:none;text-align:center}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--mut);margin-bottom:12px}.chk input{width:auto;margin:2px 0 0}
+.vid{height:150px;border-radius:12px;background:linear-gradient(135deg,#1f2933,#0b0f12);display:flex;align-items:center;justify-content:center;color:var(--mut);margin-bottom:10px;position:relative}
+.vid i{position:absolute;right:8px;bottom:8px;width:56px;height:74px;background:#2a3541;border-radius:8px;border:1px solid var(--gold);font-size:10px;font-style:normal;display:flex;align-items:center;justify-content:center}
+.ctl{display:flex;gap:8px;margin-bottom:12px}.ctl button{flex:1}
+
+a{color:var(--gold)}.err{color:#ff8a8a;font-size:12px;margin-bottom:8px}
+.chk input{width:auto}
+</style></head><body><div class="app">
+<header><div class="logo">Health<b>Pulse</b></div><div class="pill" id="who" onclick="go('me')" style="display:none"></div></header>
+<main id="main"><div id="view"></div></main>
+<div class="toast" id="toast"></div>
+<nav id="nav" style="display:none">
+<div data-t="home" onclick="go('home')"><span>&#127968;</span>Home</div>
+<div data-t="find" onclick="go('find')"><span>&#128269;</span>Specialists</div>
+<div data-t="me" onclick="go('me')"><span>&#128100;</span>Profile</div></nav></div>
+<script>
+const SUPABASE_URL="https://mifgcqgrhifzcwdywpko.supabase.co",SUPABASE_KEY="sb_publishable_p0F1jajlFVOaQYNQhOUHrA_kZouGrJx";
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ini=n=>(n||'?').replace(/^Dr\.?\s*/i,'').split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+let me=null,user=null,cur=null,poll=null,SPECS=['Cardiology','Neurology','Pediatrics','Pediatric Surgery','Oncology','Dermatology','Internal Medicine','Orthopedics','Radiology','Psychiatry','Other'];
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2800)}
+function V(h){$('view').innerHTML=h}
+async function init(){const {data:{session}}=await sb.auth.getSession();user=session?.user||null;await loadMe();
+ sb.auth.onAuthStateChange(async(ev,s)=>{if(ev==='SIGNED_OUT'){user=null;me=null;go('auth')}});go(user?(me?'home':'profileform'):'auth')}
+async function loadMe(){me=null;if(!user)return;me=(await sb.from('hp_doctors').select('*').eq('id',user.id).maybeSingle()).data}
+function chrome(on){$('nav').style.display=on?'flex':'none';$('who').style.display=on?'block':'none';if(me)$('who').textContent=me.full_name}
+function go(s,a){clearInterval(poll);const t={profile:'find',request:'find',room:'home'}[s]||s;
+ document.querySelectorAll('nav div').forEach(e=>e.classList.toggle('on',e.dataset.t==t));
+ chrome(!!me&&s!=='auth'&&s!=='profileform');$('main').scrollTop=0;
+ ({auth:rAuth,profileform:rProfileForm,home:rHome,find:rFind,profile:rProfile,request:rRequest,room:rRoom,me:rMe,admin:rAdmin})[s](a)}
+function rAuth(){V(`<h2>Welcome</h2><p class="sub">Second opinions between verified doctors</p><label>Email</label><input id="em" type="email" autocomplete="email"><label>Password (6+ characters)</label><input id="pw" type="password" autocomplete="current-password">
+<div class="err" id="er"></div><button onclick="login()">Sign in</button><button class="sec" style="margin-top:8px" onclick="signup()">Create account</button>`)}
+async function login(){const {data,error}=await sb.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});
+ if(error)return $('er').textContent=error.message;user=data.user;await loadMe();go(me?'home':'profileform')}
+async function signup(){const {data,error}=await sb.auth.signUp({email:$('em').value.trim(),password:$('pw').value});
+ if(error)return $('er').textContent=error.message;
+ if(!data.session)return $('er').textContent='Account created. Open the confirmation email, then sign in.';
+ user=data.user;await loadMe();go('profileform')}
+function rProfileForm(){const m=me||{};V(`<h2>${me?'Edit profile':'Your doctor profile'}</h2><p class="sub">Shown to colleagues. Credentials are checked by the HealthPulse team before the Verified badge appears.</p>
+<label>Full name (with Dr.)</label><input id="fn" value="${esc(m.full_name)}"><label>Specialty</label><select id="sp">${SPECS.map(x=>`<option ${x==m.specialty?'selected':''}>${x}</option>`).join('')}</select>
+<label>Sub-specialty</label><input id="ss" value="${esc(m.subspecialty)}"><label>Country</label><input id="co" value="${esc(m.country)}"><label>Languages</label><input id="la" value="${esc(m.languages)}" placeholder="Arabic, English">
+<label>Medical license number</label><input id="li" value="${esc(m.license_no)}"><label>About</label><textarea id="bi" rows="3">${esc(m.bio)}</textarea>
+<div class="chk"><input type="checkbox" id="isp" ${m.is_specialist?'checked':''}><span>I want to give second opinions as a specialist (appears in the directory after verification)</span></div>
+<div class="err" id="er"></div><button onclick="saveProfile()">Save</button>`)}
+async function saveProfile(){const r={id:user.id,full_name:$('fn').value.trim(),specialty:$('sp').value,subspecialty:$('ss').value,country:$('co').value,languages:$('la').value,license_no:$('li').value,bio:$('bi').value,is_specialist:$('isp').checked};
+ if(!r.full_name)return $('er').textContent='Name is required';const {error}=await sb.from('hp_doctors').upsert(r);
+ if(error)return $('er').textContent=error.message;await loadMe();toast('Saved');go('home')}
+async function rHome(){V('<p class="sub">Loading...</p>');
+ const {data}=await sb.from('hp_requests').select('*').order('created_at',{ascending:false});
+ const ids=[...new Set((data||[]).flatMap(r=>[r.requester_id,r.specialist_id]))];
+ const nm={};if(ids.length)((await sb.from('hp_doctors').select('id,full_name,specialty,country').in('id',ids)).data||[]).forEach(d=>nm[d.id]=d);
+ const mine=(data||[]).filter(r=>r.requester_id===user.id),inc=(data||[]).filter(r=>r.specialist_id===user.id);
+ const card=(r,o)=>{const d=nm[o?r.requester_id:r.specialist_id]||{};return `<div class="card" onclick="go('room','${r.id}')"><div class="row"><div class="grow"><div class="name">${esc(r.title)}</div>
+ <div class="mut">${o?'From ':''}${esc(d.full_name)} &middot; ${esc(d.specialty)} &middot; ${esc(d.country)}</div></div><span class="st ${r.status==='pending'?'p':'d'}">${r.status==='pending'?'Pending':r.status==='answered'?'Answered':'Closed'}</span></div></div>`};V(`<h2>Welcome, ${esc(me.full_name)}</h2><p class="sub">${esc(me.specialty)} &middot; ${esc(me.country)} &middot; ${me.verified?'<span class="ver">&#10004; Verified</span>':'<span class="mut">Verification pending</span>'}</p>
+ <div class="stats"><div class="stat"><b>${mine.filter(r=>r.status==='pending').length}</b><span class="mut">Open requests</span></div><div class="stat"><b>${inc.filter(r=>r.status==='pending').length}</b><span class="mut">To answer</span></div><div class="stat"><b>${(data||[]).length}</b><span class="mut">Total</span></div></div>
+ <button onclick="go('find')">Find a specialist</button>
+ ${inc.length?'<h2 style="margin-top:18px;font-size:16px">Requests sent to me</h2>'+inc.map(r=>card(r,1)).join(''):''}
+ <h2 style="margin-top:18px;font-size:16px">My second opinion requests</h2>${mine.map(r=>card(r,0)).join('')||'<p class="sub">No requests yet.</p>'}`)}
+async function rFind(){V(`<h2>Find a specialist</h2><p class="sub">Verified doctors by specialty and country</p>
+<select id="fs" onchange="filt()"><option value="">All specialties</option>${SPECS.map(x=>`<option>${x}</option>`).join('')}</select><input id="fc" placeholder="Country (optional)" oninput="filt()"><div id="list"><p class="sub">Loading...</p></div>`);
+ window.DR=((await sb.from('hp_doctors').select('*').eq('is_specialist',true).eq('verified',true).neq('id',user.id)).data)||[];filt()}
+function filt(){const s=$('fs').value,c=$('fc').value.toLowerCase();const l=DR.filter(d=>(!s||d.specialty==s)&&(!c||(d.country||'').toLowerCase().includes(c)));
+ $('list').innerHTML=l.map(d=>`<div class="card" onclick="go('profile','${d.id}')"><div class="row"><div class="av">${esc(ini(d.full_name))}</div><div class="grow"><div class="name">${esc(d.full_name)}</div><div class="mut">${esc(d.specialty)} &middot; ${esc(d.subspecialty)}</div><div class="mut">${esc(d.country)} &middot; <span class="ver">&#10004; Verified</span></div></div></div></div>`).join('')||'<p class="sub">No verified specialists match yet.</p>'}
+function rProfile(id){cur=DR.find(d=>d.id===id);const d=cur;V(`<div class="row" style="margin-bottom:12px"><div class="av" style="width:60px;height:60px;font-size:20px">${esc(ini(d.full_name))}</div><div><div class="name" style="font-size:18px">${esc(d.full_name)}</div><div class="mut">${esc(d.specialty)} &middot; ${esc(d.country)}</div><div class="ver">&#10004; Credentials verified</div></div></div>
+<div class="card"><div class="mut">About</div><p style="font-size:13px;margin-top:4px;line-height:1.5">${esc(d.bio)}</p><span class="tag">${esc(d.specialty)}</span><span class="tag">${esc(d.subspecialty)}</span></div>
+<div class="card"><div class="mut">Languages</div><div style="font-size:13px;margin-top:4px">${esc(d.languages)}</div></div><button onclick="go('request')">Request second opinion</button>`)}
+function rRequest(){V(`<h2>New second opinion request</h2><p class="sub">To: ${esc(cur.full_name)} &middot; ${esc(cur.specialty)}</p>
+<label>Case title</label><input id="rt" placeholder="e.g. Rare arrhythmia, 54 y/o"><label>Urgency</label><select id="ru"><option>Routine (48h)</option><option>Urgent (12h)</option><option>Critical (2h)</option></select>
+<label>Clinical question</label><textarea id="rq" rows="4"></textarea><label>Medical reports (PDF or image, max 10 MB each, remove patient identifiers first)</label><input id="rf" type="file" multiple accept=".pdf,image/*"><div class="chk"><input type="checkbox" id="rc"><span>The patient gave consent to share these reports with this specialist. I removed identifying details.</span></div><div class="err" id="er"></div><button id="sbtn" onclick="sendReq()">Send request</button>`)}
+async function sendReq(){if(!$('rc').checked)return $('er').textContent='Please confirm patient consent first';
+ const t=$('rt').value.trim(),q=$('rq').value.trim();if(!t||!q)return $('er').textContent='Title and clinical question are required';
+ const files=[...$('rf').files];if(files.some(f=>f.size>10485760))return $('er').textContent='A file is larger than 10 MB';
+ $('sbtn').disabled=true;$('sbtn').textContent='Sending...';
+ const {data,error}=await sb.from('hp_requests').insert({requester_id:user.id,specialist_id:cur.id,title:t,urgency:$('ru').value,question:q,consent:true}).select().single();
+ if(error){$('sbtn').disabled=false;$('sbtn').textContent='Send request';return $('er').textContent=error.message}
+ for(const f of files){const safe=f.name.replace(/[^A-Za-z0-9._-]/g,'_'),path=data.id+'/'+Date.now()+'_'+safe;
+  const u=await sb.storage.from('hp-reports').upload(path,f);if(u.error){toast('Upload failed: '+f.name);continue}
+  await sb.from('hp_files').insert({request_id:data.id,uploader_id:user.id,path,filename:f.name})}
+ toast('Request sent to '+cur.full_name);go('home')}
+async function rRoom(id){const r=(await sb.from('hp_requests').select('*').eq('id',id).single()).data;if(!r)return go('home');
+ const oid=r.requester_id===user.id?r.specialist_id:r.requester_id;const o=(await sb.from('hp_doctors').select('*').eq('id',oid).maybeSingle()).data||{};
+ const files=(await sb.from('hp_files').select('*').eq('request_id',id)).data||[];
+ V(`<h2>${esc(r.title)}</h2><p class="sub">With ${esc(o.full_name)} &middot; ${esc(r.urgency)} &middot; ${esc(r.status)}</p>
+ <div class="card"><div class="mut">Clinical question</div><p style="font-size:13px;margin-top:4px;line-height:1.5">${esc(r.question)}</p>
+ ${files.map(f=>`<div class="mut" style="margin-top:6px">&#128196; <a href="#" onclick="dl('${esc(f.path)}');return false">${esc(f.filename)}</a></div>`).join('')}</div>
+ <a class="btn" style="display:block;text-align:center;text-decoration:none;margin-bottom:10px" target="_blank" rel="noopener" href="https://meet.jit.si/HealthPulse-${r.room}">&#128249; Start / join video call</a>
+ <div class="chat" id="chat"></div><div class="row"><input id="ci" placeholder="Type a message" style="margin:0" onkeydown="if(event.key=='Enter')say('${id}')"><button class="sm" onclick="say('${id}')">Send</button></div>
+ ${r.specialist_id===user.id&&r.status==='pending'?`<button class="sec" style="margin-top:12px" onclick="setSt('${id}','answered')">Mark as answered</button>`:''}
+ ${r.requester_id===user.id&&r.status!=='closed'?`<button class="sec" style="margin-top:12px" onclick="setSt('${id}','closed')">Close case</button>`:''}`);
+ const load=async()=>{const m=(await sb.from('hp_messages').select('*').eq('request_id',id).order('created_at')).data||[];const c=$('chat');if(!c)return;
+  c.innerHTML=m.map(x=>`<div class="msg ${x.sender_id===user.id?'me':''}">${esc(x.body)}</div>`).join('')||'<p class="sub">No messages yet.</p>'};
+ await load();poll=setInterval(load,5000)}
+async function say(id){const v=$('ci').value.trim();if(!v)return;$('ci').value='';const {error}=await sb.from('hp_messages').insert({request_id:id,sender_id:user.id,body:v});if(error)toast(error.message);else go('room',id)}async function setSt(id,s){const {error}=await sb.from('hp_requests').update({status:s}).eq('id',id);error?toast(error.message):go('room',id)}
+async function dl(p){const {data,error}=await sb.storage.from('hp-reports').createSignedUrl(p,120);error?toast(error.message):window.open(data.signedUrl,'_blank')}
+function rMe(){V(`<div class="row" style="margin-bottom:14px"><div class="av" style="width:60px;height:60px;font-size:20px">${esc(ini(me.full_name))}</div><div><div class="name" style="font-size:18px">${esc(me.full_name)}</div><div class="mut">${esc(me.specialty)} &middot; ${esc(me.country)}</div>${me.verified?'<div class="ver">&#10004; Verified doctor</div>':'<div class="mut">Verification pending</div>'}</div></div>
+ <div class="card"><div class="mut">License</div><div>${esc(me.license_no)||'-'}</div></div><div class="card"><div class="mut">Languages</div><div>${esc(me.languages)||'-'}</div></div>
+ <div class="card"><div class="mut">Privacy</div><div style="font-size:13px;margin-top:4px">Reports are visible only to you and the specialist on that case. Files are private and opened through short-lived links.</div></div>
+ <button class="sec" onclick="go('profileform')" style="margin-bottom:8px">Edit profile</button>${me.is_admin?'<button class="sec" onclick="go(\'admin\')" style="margin-bottom:8px">Admin: verify doctors</button>':''}
+ <button class="sec" onclick="sb.auth.signOut()">Sign out</button>`)}
+async function rAdmin(){const d=(await sb.from('hp_doctors').select('*').eq('verified',false)).data||[];
+ V(`<h2>Doctors awaiting verification</h2>`+(d.map(x=>`<div class="card"><div class="name">${esc(x.full_name)}</div><div class="mut">${esc(x.specialty)} &middot; ${esc(x.country)}<br>License: ${esc(x.license_no)||'-'} &middot; ${x.is_specialist?'wants to be a specialist':'requester'}</div><button class="sm" style="margin-top:8px" onclick="verify('${x.id}')">Verify</button></div>`).join('')||'<p class="sub">None.</p>'))}
+async function verify(id){const {error}=await sb.from('hp_doctors').update({verified:true}).eq('id',id);error?toast(error.message):go('admin')}
+init();
+</script></body></html>
